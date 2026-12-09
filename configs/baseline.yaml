@@ -1,0 +1,28 @@
+run_name: baseline_custom_cnn
+seed: 42
+num_classes: 10
+image_size: 224
+batch_size: 32
+epochs: 20
+learning_rate: 0.001
+val_ratio: 0.15
+test_ratio: 0.15
+
+# custom_cnn | mobilenet_v2 | resnet50
+model_type: custom_cnn
+
+pretrained: true
+freeze_backbone: true
+early_stopping_patience: 5
+
+class_names:
+  - bacterial_leaf_blight
+  - brown_spot
+  - healthy
+  - leaf_blast
+  - leaf_scald
+  - narrow_brown_spot
+  - neck_blast
+  - rice_hispa
+  - sheath_blight
+  - tungro
