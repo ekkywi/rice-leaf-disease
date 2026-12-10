@@ -146,12 +146,11 @@ drive.mount("/content/drive")
 
 %cd /content/drive/MyDrive/Projects/rice-leaf-disease
 %pip install -r requirements.txt
-
-DATA_ROOT = "/content/drive/MyDrive/Projects/rice-leaf-disease/data/raw/rice_leaf_diseases"
-EXPERIMENTS_DIR = "/content/drive/MyDrive/Projects/rice-leaf-disease/experiments"
 ```
 
-Enable a GPU runtime for full training. Leave path overrides as `None` only if `src/paths.py` auto-detect finds the Drive folders.
+Open `notebooks/01_train_baseline.ipynb`. The Setup cell sets `REPO_ROOT` to that Drive path (Colab’s default cwd is `/content`, so do not rely on `Path.cwd()` alone). The Config cell sets `DATA_ROOT` / `EXPERIMENTS_DIR` on Colab automatically.
+
+Enable a **GPU** runtime for full training.
 
 ## Experiment outputs
 
