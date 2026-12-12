@@ -62,12 +62,12 @@ def load_history_json(path: Path) -> dict[str, list[float]]:
 
 
 def predict_dataset(
-    mode: keras.Model,
+    model: keras.Model,
     dataset: tf.data.Dataset,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Return y_true and y_pred (integer labels)."""
-    y_true_list = list[np.ndarray] = []
-    y_pred_list = list[np.ndarray] = []
+    y_true_list: list[np.ndarray] = []
+    y_pred_list: list[np.ndarray] = []
 
     for batch_x, batch_y in dataset:
         probs = model.predict(batch_x, verbose=0)

@@ -128,7 +128,7 @@ def train_model(
         "model_type": cfg.model_type,
         "best_model": str(run_dir / "best_model.keras"),
         "epochs_ran": len(history.history.get("loss", [])),
-        "best_val_accuracy": float(max(history.history.get["val_accuracy"]))
+        "best_val_accuracy": float(max(history.history["val_accuracy"]))
         if "val_accuracy" in history.history
         else None,
     }
