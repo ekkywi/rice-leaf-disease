@@ -22,7 +22,7 @@ def plot_history(
     filename: str = "history_curves.png",
 ) -> Path:
     """Plot loss and accuracy (train vs val)."""
-    if  hasattr(history, "history"):
+    if hasattr(history, "history"):
         hist = history.history
     else:
         hist = history
@@ -112,17 +112,47 @@ def plot_confusion_matrix(
     return out
 
 
+def plot_f1_per_class(
+    metrics: dict[str, Any],
+    class_names: list[str],
+    run_dir: Path,
+    run_name: str = "",
+    filename: str = "f1_per_class.png",
+) -> Path:
+    run_dir = Path(run_dir)
+    names: list[str] = []
+    f1s: list[float] = []
+    for cname in class_names:
+        names.append(cname)
+        f1s.append(float(metrics["report"][cname]["f1-score"]))
+
+    fig, ax = plt.subplots(figsize=(10, 4))
+    ax.bar(names, f1s)
+    ax.set_ylim(0, 1)
+    ax.set_ylabel("F1-score")
+    acc = metrics.get("accuracy")
+    title = "Per-class F1"
+    if run_name:
+        title += f" — {run_name}"
+    if acc is not None:
+        title += f" (acc={acc:.3f})"
+    ax.set_title(title)
+    plt.xticks(rotation=45, ha="right")
+    fig.tight_layout()
+    out = run_dir / filename
+    fig.savefig(out, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
 def evaluate_model(
     model: keras.Model,
     dataset: tf.data.Dataset,
     cfg: TrainConfig,
     run_dir: Path,
-    split_name: str,
-) -> dist[str, Any]:
-    """
-    Predict, metrics, confusion matrix, and report.
-    Saves artifacts under run_dir
-    """
+    split_name: str = "test",
+) -> dict[str, Any]:
+    """Predict, metrics, confusion matrix, F1 plot, and report."""
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
 
@@ -142,7 +172,7 @@ def evaluate_model(
         zero_division=0,
     )
 
-    metrics = {
+    metrics: dict[str, Any] = {
         "split": split_name,
         "accuracy": acc,
         "n_samples": int(len(y_true)),
@@ -151,6 +181,7 @@ def evaluate_model(
     (run_dir / "metrics.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     (run_dir / "classification_report.txt").write_text(report_text, encoding="utf-8")
     plot_confusion_matrix(y_true, y_pred, cfg.class_names, run_dir)
+    plot_f1_per_class(metrics, cfg.class_names, run_dir, run_name=cfg.run_name)
 
     print(f"[{split_name}] accuracy={acc:.4f}, n={len(y_true)}")
     print(report_text)

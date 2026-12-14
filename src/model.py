@@ -104,7 +104,7 @@ def build_resnet50(
 
 
 def build_model(cfg: TrainConfig) -> keras.Model:
-    """Factory: pilih arsitektur dari cfg.model_type."""
+    """Factory: choose architecture from cfg.model_type."""
     if cfg.model_type == "custom_cnn":
         return build_custom_cnn(cfg.num_classes, cfg.image_size)
     if cfg.model_type == "mobilenet_v2":

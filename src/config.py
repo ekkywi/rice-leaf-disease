@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field, fields
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -100,3 +101,10 @@ def save_config_copy(cfg: TrainConfig, dest: str | Path) -> Path:
     with open(dest_path, "w", encoding="utf-8") as f:
         yaml.safe_dump(cfg.to_dict(), f, sort_keys=False, allow_unicode=True)
     return dest_path
+
+
+def make_run_name(prefix: str | None = None) -> str:
+    """Unique run folder name, e.g. baseline_custom_cnn_20261214_1410."""
+    base = prefix or "run"
+    stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    return f"{base}_{stamp}"

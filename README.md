@@ -4,6 +4,8 @@ Image classification for rice leaf diseases (10 classes) using TensorFlow/Keras.
 
 Baseline model: custom CNN. Optional follow-ups: MobileNetV2 / ResNet50 transfer learning.
 
+The notebook is a thin runner. Training logic lives in `src/` (`src/run.py` orchestrates one experiment).
+
 ## Project layout
 
 ```text
@@ -13,7 +15,15 @@ rice-leaf-disease/
 │   ├── raw/rice_leaf_diseases/   # images (not committed)
 │   └── splits/                   # split manifests
 ├── notebooks/
+│   └── 01_train_baseline.ipynb   # Setup → Config → Run → Show
 ├── src/
+│   ├── config.py
+│   ├── paths.py
+│   ├── dataset.py
+│   ├── model.py
+│   ├── train.py
+│   ├── evaluate.py
+│   └── run.py                    # run_experiment(...)
 ├── experiments/                  # run outputs
 └── web/                          # reserved
 ```
@@ -40,16 +50,8 @@ data/raw/rice_leaf_diseases/<class_name>/
 
 Class folder names (must match `configs/baseline.yaml`):
 
-- `bacterial_leaf_blight`
-- `brown_spot`
-- `healthy`
-- `leaf_blast`
-- `leaf_scald`
-- `narrow_brown_spot`
-- `neck_blast`
-- `rice_hispa`
-- `sheath_blight`
-- `tungro`
+- `bacterial_leaf_blight`, `brown_spot`, `healthy`, `leaf_blast`, `leaf_scald`
+- `narrow_brown_spot`, `neck_blast`, `rice_hispa`, `sheath_blight`, `tungro`
 
 See `data/raw/rice_leaf_diseases/README.md` for local and Google Drive paths.
 
@@ -57,13 +59,17 @@ A reproducible split is stored at `data/splits/split_seed42.json`.
 
 ## Configuration
 
-Edit `configs/baseline.yaml`:
+Edit `configs/baseline.yaml` for defaults (`model_type`, `epochs`, `batch_size`, `learning_rate`, `seed`, …).
 
-| Key | Purpose |
-|-----|---------|
-| `model_type` | `custom_cnn` \| `mobilenet_v2` \| `resnet50` |
-| `run_name` | Output folder under `experiments/` |
-| `epochs`, `batch_size`, `learning_rate`, `seed` | Training settings |
+In the notebook / scripts, prefer a **unique** `run_name` so experiments do not overwrite each other:
+
+```python
+from src.config import load_config, make_run_name
+
+cfg = load_config(run_name=make_run_name("baseline_custom_cnn"))
+# Smoke: load_config(epochs=1, run_name=make_run_name("smoke"))
+# TL:    load_config(model_type="mobilenet_v2", run_name=make_run_name("tl_mobilenet_v2"))
+```
 
 ## Local usage
 
@@ -71,66 +77,29 @@ Edit `configs/baseline.yaml`:
 source .venv/bin/activate
 ```
 
-Verify data + split:
+### One-shot experiment (recommended)
 
 ```bash
 python - <<'PY'
-from src.config import load_config
-from src.paths import resolve_data_root
-from src.dataset import prepare_splits, split_summary
-
-cfg = load_config()
-splits, path = prepare_splits(cfg, resolve_data_root())
-print(path)
-print(split_summary(splits, cfg.class_names))
-PY
-```
-
-Train (example: 1 epoch smoke run):
-
-```bash
-python - <<'PY'
-from src.config import load_config
+from src.config import load_config, make_run_name
 from src.paths import resolve_data_root, resolve_experiments_dir
-from src.dataset import prepare_splits, make_datasets
-from src.model import build_model
-from src.train import train_model
+from src.run import run_experiment
 
-cfg = load_config(epochs=1, run_name="smoke_train_1ep")
-data_root = resolve_data_root()
-splits, _ = prepare_splits(cfg, data_root)
-ds = make_datasets(cfg, data_root, splits)
-model = build_model(cfg)
-_, _, run_dir = train_model(
-    model, ds["train"], ds["val"], cfg,
-    experiments_dir=resolve_experiments_dir(),
+cfg = load_config(epochs=1, run_name=make_run_name("smoke"))
+result = run_experiment(
+    cfg,
+    resolve_data_root(),
+    resolve_experiments_dir(),
 )
-print(run_dir)
+print(result["run_dir"])
+print(result["timing"])
+print("test accuracy:", result["metrics"]["accuracy"])
 PY
 ```
 
-Evaluate a saved run:
+### Notebook
 
-```bash
-python - <<'PY'
-from pathlib import Path
-from tensorflow import keras
-from src.config import load_config
-from src.paths import resolve_data_root, resolve_experiments_dir
-from src.dataset import prepare_splits, make_datasets
-from src.evaluate import plot_history, load_history_json, evaluate_model
-
-cfg = load_config()
-run_dir = resolve_experiments_dir() / cfg.run_name
-plot_history(load_history_json(run_dir / "history.json"), run_dir)
-model = keras.models.load_model(run_dir / "best_model.keras")
-splits, _ = prepare_splits(cfg, resolve_data_root())
-ds = make_datasets(cfg, resolve_data_root(), splits)
-evaluate_model(model, ds["test"], cfg, run_dir)
-PY
-```
-
-Or use `notebooks/01_train_baseline.ipynb` when available.
+Open `notebooks/01_train_baseline.ipynb` (sections: Setup → Config → Run → Show → Kesimpulan).
 
 ## Google Colab + Drive
 
@@ -140,6 +109,11 @@ Mirror the repo under:
 /content/drive/MyDrive/Projects/rice-leaf-disease/
 ```
 
+Before testing the robust runner, upload at least:
+
+- `src/run.py`, `src/train.py`, `src/evaluate.py`, `src/config.py`
+- `notebooks/01_train_baseline.ipynb`
+
 ```python
 from google.colab import drive
 drive.mount("/content/drive")
@@ -148,28 +122,40 @@ drive.mount("/content/drive")
 %pip install -r requirements.txt
 ```
 
-Open `notebooks/01_train_baseline.ipynb`. The Setup cell sets `REPO_ROOT` to that Drive path (Colab’s default cwd is `/content`, so do not rely on `Path.cwd()` alone). The Config cell sets `DATA_ROOT` / `EXPERIMENTS_DIR` on Colab automatically.
+Open the notebook:
+
+1. **Setup** — sets `REPO_ROOT` to the Drive project (Colab cwd is `/content` by default).
+2. **Config** — copies dataset Drive → `/content/data/...` once per session (faster I/O); keeps `EXPERIMENTS_DIR` on Drive; uses `make_run_name(...)`.
+3. **Run** — `run_experiment(...)`.
+4. **Show** — timing + plots.
 
 Enable a **GPU** runtime for full training.
+
+Suggested first test after upload:
+
+```python
+cfg = load_config(epochs=1, run_name=make_run_name("smoke"))
+```
 
 ## Experiment outputs
 
 Each run writes to `experiments/<run_name>/`:
 
 - `config.yaml`
-- `best_model.keras`
+- `best_model.keras` / `last_model.keras`
 - `history.csv` / `history.json`
 - `history_curves.png`
-- `metrics.json`
 - `confusion_matrix.png`
-- `notes.md`
+- `f1_per_class.png`
+- `metrics.json` / `classification_report.txt`
+- `timing.json` / `timing.txt`
+- `notes.md` / `run_meta.json`
 
 ## Transfer learning runs
 
 1. Keep the same `data/splits/split_seed42.json`.
-2. Set `model_type` to `mobilenet_v2` or `resnet50`.
-3. Use a new `run_name` (e.g. `tl_mobilenet_v2`).
-4. Compare `metrics.json` across runs.
+2. `load_config(model_type="mobilenet_v2", run_name=make_run_name("tl_mobilenet_v2"))`.
+3. Compare `metrics.json` and plots across run folders.
 
 ## Notes
 
