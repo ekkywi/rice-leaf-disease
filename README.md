@@ -27,8 +27,11 @@ rice-leaf-disease/
 │   ├── evaluate.py
 │   └── run.py                    # run_experiment(...)
 ├── experiments/                  # run outputs
-└── web/                          # reserved
+└── web/
+    ├── api/                      # FastAPI prediction service
+    └── frontend/                 # Next.js UI
 ```
+
 
 ## Requirements
 
@@ -148,7 +151,34 @@ Prefer **`best_model.keras`** for evaluation and reporting.
 
 Numbers may vary slightly on re-runs; compare folders via `metrics.json`.
 
+## Web demo
+
+FastAPI prediction API + Next.js UI. Details: `web/README.md`.
+
+Default model for demo: ResNet50  
+`experiments/tl_resnet50_20261215_042029/best_model.keras`
+
+```bash
+# Terminal 1 — API (from repo root, venv with TensorFlow)
+source .venv/bin/activate
+pip install -r web/api/requirements.txt
+cd web/api
+cp .env.example .env   # set MODEL_PATH, CORS_ORIGINS
+uvicorn app.main:app --reload --port 8000
+
+# Terminal 2 — UI
+cd web/frontend
+cp .env.local.example .env.local   # NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
+npm install
+npm run dev
+```
+
+- API docs: http://127.0.0.1:8000/docs  
+- UI: http://localhost:3000  
+
 ## Notes
 
-- Do not commit `data/raw/`, `.venv/`, or large checkpoints.
-- `web/` is unused for now.
+- Do not commit `data/raw/`, `.venv/`, large checkpoints, `.env`, or `.env.local`.
+- Do not commit `web/frontend/node_modules/` or `.next/`.
+
+

@@ -17,3 +17,10 @@ docs/internal/
 .DS_Store
 Thumbs.db
 AGENTS.md
+
+# Web demo
+web/frontend/node_modules/
+web/frontend/.next/
+web/frontend/out/
+web/api/.venv/
+**/.env.local
