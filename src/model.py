@@ -69,7 +69,7 @@ def build_mobilenet_v2(
     x = layers.Lambda(
         lambda t: _imagenet_preprocess(t, keras.applications.mobilenet_v2),
         name="mobilenet_preprocess",
-    ) (inputs)
+    )(inputs)
     x = base(x, training=False)
     x = layers.GlobalAveragePooling2D()(x)
     x = layers.Dropout(0.3)(x)
